@@ -11,6 +11,8 @@ cp .env.example .env        # then set GEMINI_API_KEY in .env
 docker compose up
 ```
 
+The review UI asks for the shared team password configured by `APP_PASSWORD` in `.env`. The local Compose fallback is `local-dev-change-this-password`; set a unique password (12+ characters) and a random `AUTH_SECRET` (32+ bytes) before deploying. Production startup fails if either setting is missing or too short. Sessions use an HttpOnly, SameSite=Strict cookie and expire after 12 hours. Sign-in is limited to 5 failed attempts per IP in 15 minutes. This is one shared workspace login; it does not separate documents by individual user or customer.
+
 | What | Where |
 |---|---|
 | Review UI | http://localhost:3000 |

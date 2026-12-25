@@ -39,6 +39,7 @@ export type IconName =
   | "chevronLeft"
   | "chevronRight"
   | "download"
+  | "logout"
   | "keyboard";
 
 interface IconProps extends SVGProps<SVGSVGElement> {
@@ -336,6 +337,13 @@ export function Icon({ name, size = 16, className, ...rest }: IconProps) {
           <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M9 15h6" />
         </svg>
       );
+    case "logout":
+      return (
+        <svg {...base}>
+          <path d="M10 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h5" />
+          <path d="M14 8l4 4-4 4M18 12H9" />
+        </svg>
+      );
   }
 }
 
@@ -362,7 +370,15 @@ export function fieldIconName(field: string, type: string): IconName {
 /** Hero AI + Document vector art shown on the right of the Document List header. */
 export function HeroAiIllustration() {
   return (
-    <svg width="168" height="82" viewBox="0 0 168 82" fill="none" aria-hidden="true" focusable="false">
+    <svg
+      className="hero-ai-art"
+      width="168"
+      height="82"
+      viewBox="0 0 168 82"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
       <ellipse cx="86" cy="48" rx="68" ry="30" fill="#DBEAFE" fillOpacity="0.6" />
       {/* Document card */}
       <g transform="rotate(-5 64 42)">
@@ -395,7 +411,11 @@ export function HeroAiIllustration() {
         </text>
       </g>
       {/* Sparkle accents */}
-      <path d="M150 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" fill="#60A5FA" />
+      <path
+        className="hero-ai-sparkle"
+        d="M150 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z"
+        fill="#60A5FA"
+      />
       <circle cx="22" cy="26" r="3" fill="#93C5FD" />
       <defs>
         <linearGradient id="aiChip" x1="87" y1="18" x2="133" y2="64" gradientUnits="userSpaceOnUse">

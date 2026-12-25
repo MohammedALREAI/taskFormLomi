@@ -36,6 +36,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body = (await res.json().catch(() => null)) as {
     message?: string;
   } | null;
+  if (res.status === 401 && typeof window !== "undefined" && window.location.pathname !== "/login") {
+    window.location.assign("/login");
+  }
   if (!res.ok)
     throw new ApiError(
       res.status,
@@ -51,6 +54,8 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const api = {
+  login: (password: string) => request<{ authenticated: true; expiresAt: string }>("/auth/login", json({ password })),
+  logout: () => request<{ authenticated: false }>("/auth/logout", json({})),
   listDocuments: () => request<DocumentSummary[]>("/documents"),
   getDocument: (id: string, version?: number) =>
     request<DocumentDetail>(

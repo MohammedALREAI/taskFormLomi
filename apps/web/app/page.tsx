@@ -106,9 +106,9 @@ export default function DocumentListPage() {
             <Icon name="documents" size={26} />
           </span>
           <div>
-            <h1>Document Review</h1>
+            <h1>Every extracted value, tied to its source.</h1>
             <p className="hero-subtitle">
-              Upload documents, extract data with AI, and review results
+              Review AI-extracted details from invoices, leases, and reports. Approve or correct each value, then carry verified work into the next version.
             </p>
           </div>
         </div>
@@ -116,6 +116,36 @@ export default function DocumentListPage() {
           <HeroAiIllustration />
         </div>
       </header>
+
+      <section className="service-points" aria-label="How LomiLabs document review helps">
+        <div className="service-point">
+          <span className="service-point-mark" aria-hidden="true">
+            <Icon name="quote" size={16} />
+          </span>
+          <div>
+            <h2>Evidence included</h2>
+            <p>Every value comes with the exact passage it came from.</p>
+          </div>
+        </div>
+        <div className="service-point">
+          <span className="service-point-mark service-point-mark--review" aria-hidden="true">
+            <Icon name="check" size={16} />
+          </span>
+          <div>
+            <h2>People stay in control</h2>
+            <p>Approve a result or correct it before it is trusted.</p>
+          </div>
+        </div>
+        <div className="service-point">
+          <span className="service-point-mark service-point-mark--versions" aria-hidden="true">
+            <Icon name="refresh" size={16} />
+          </span>
+          <div>
+            <h2>Reviews carry forward</h2>
+            <p>Unchanged evidence keeps its review when a PDF is revised.</p>
+          </div>
+        </div>
+      </section>
 
       <section className="upload-shell" aria-labelledby="upload-heading">
         <div className="upload-card">

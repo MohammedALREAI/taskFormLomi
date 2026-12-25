@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { api } from "./api";
 
 export interface SearchConfig {
   value: string;
@@ -23,6 +25,7 @@ export function AppShell({
   search?: SearchConfig;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [dark, setDark] = useState(false);
@@ -191,6 +194,21 @@ export function AppShell({
           </div>
 
           <div className="topbar-actions">
+            <button
+              type="button"
+              className="icon-btn logout-btn"
+              aria-label="Sign out"
+              title="Sign out"
+              onClick={async () => {
+                try {
+                  await api.logout();
+                } finally {
+                  router.replace("/login");
+                }
+              }}
+            >
+              <Icon name="logout" size={18} />
+            </button>
             <button
               type="button"
               className="icon-btn"

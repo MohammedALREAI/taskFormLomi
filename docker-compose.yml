@@ -58,6 +58,12 @@ services:
 
   api:
     <<: *app
+    environment:
+      DATABASE_URL: postgresql://app:app@postgres:5432/app
+      REDIS_URL: redis://redis:6379
+      EXTRACTOR: ${EXTRACTOR:-}
+      APP_PASSWORD: ${APP_PASSWORD:-local-dev-change-this-password}
+      AUTH_SECRET: ${AUTH_SECRET:-local-dev-auth-secret-change-before-deploying}
     command: ["node", "apps/api/dist/main.js"]
     restart: unless-stopped
     ports:
