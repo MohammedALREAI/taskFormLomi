@@ -11,7 +11,7 @@ cp .env.example .env        # then set GEMINI_API_KEY in .env
 docker compose up
 ```
 
-The review UI asks for the shared team password configured by `APP_PASSWORD` in `.env`. The local Compose fallback is `local-dev-change-this-password`; set a unique password (12+ characters) and a random `AUTH_SECRET` (32+ bytes) before deploying. Production startup fails if either setting is missing or too short. Sessions use an HttpOnly, SameSite=Strict cookie and expire after 12 hours. Sign-in is limited to 5 failed attempts per IP in 15 minutes. This is one shared workspace login; it does not separate documents by individual user or customer.
+The review UI asks for the initial workspace owner's `APP_EMAIL` and `APP_PASSWORD` from `.env`. The local Compose fallback is `owner@local.test` / `local-dev-change-this-password`; set a unique email, a password of 12+ characters, and a random `AUTH_SECRET` (32+ bytes) before deploying. Production seeding fails if the email/password are missing or too short. Sessions use an HttpOnly, SameSite=Strict cookie and expire after 12 hours. Sign-in is limited to 5 failed attempts per IP in 15 minutes. Every document belongs to one workspace, and API reads, uploads, retries, PDF access and reviews are scoped to the signed-in user's workspace. A signed-in user can provision another workspace and its owner with `POST /auth/workspaces`; this returns credentials you share securely out of band.
 
 Uploads are limited to 10 MB, one file per request, and 12 requests per IP every 15 minutes. The API checks the PDF signature immediately; the worker parses the full file asynchronously so upload responses stay quick. The in-memory upload limit is per API process, so a multi-replica deployment should move this counter to Redis.
 
@@ -214,7 +214,7 @@ pnpm test:e2e                            # Playwright, full stack; first: pnpm -
 
 ## Cut for time, and what I would do next
 
-- **No authentication** and no notion of users; reviews are anonymous.
+- No roles beyond workspace owner/member login, no invite email delivery, and no user management UI.
 - **No live deployment.**
 - **End-to-end tests use a rule-based extractor**, not the model: they prove the pipeline, the UI and carry-over, not extraction quality. Next: a small eval set of real documents with expected values, run against the model on demand.
 - **PDFs are stored in Postgres** (`bytea`). Fine for page-long fixtures; object storage next.

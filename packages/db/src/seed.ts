@@ -5,6 +5,7 @@
 // `queued`; the worker's reconciler finds and extracts them, so seeding needs
 // no Redis.
 import { readFile } from "node:fs/promises";
+import { randomBytes, scryptSync } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDocumentType } from "@app/core";
@@ -24,6 +25,23 @@ export async function seed(fixturesDir = FIXTURES_DIR): Promise<void> {
   const manifest = JSON.parse(await readFile(path.join(fixturesDir, "documents.json"), "utf8")) as ManifestEntry[];
   const db = createPrismaClient();
   try {
+    const email = (process.env.APP_EMAIL ?? "owner@local.test").trim().toLowerCase();
+    const password = process.env.APP_PASSWORD ?? "local-dev-change-this-password";
+    if (process.env.NODE_ENV === "production" && (!process.env.APP_EMAIL || password.length < 12)) {
+      throw new Error("APP_EMAIL and an APP_PASSWORD of at least 12 characters are required in production.");
+    }
+    const salt = randomBytes(16).toString("hex");
+    const passwordHash = `${salt}.${scryptSync(password, salt, 64).toString("hex")}`;
+    await db.workspace.upsert({
+      where: { id: "00000000-0000-4000-8000-000000000001" },
+      create: { id: "00000000-0000-4000-8000-000000000001", name: process.env.WORKSPACE_NAME ?? "LomiLabs Demo" },
+      update: {},
+    });
+    await db.user.upsert({
+      where: { email },
+      create: { email, passwordHash, workspaceId: "00000000-0000-4000-8000-000000000001", role: "owner" },
+      update: { passwordHash },
+    });
     for (const entry of manifest) {
       if (!isDocumentType(entry.type)) throw new Error(`Unknown document type ${entry.type} for ${entry.id}`);
       const first = entry.versions.find((v) => v.version === 1);
@@ -32,7 +50,7 @@ export async function seed(fixturesDir = FIXTURES_DIR): Promise<void> {
 
       await db.document.upsert({
         where: { id: entry.id },
-        create: { id: entry.id, type: entry.type, title: entry.title },
+        create: { id: entry.id, type: entry.type, title: entry.title, workspaceId: "00000000-0000-4000-8000-000000000001" },
         update: {},
       });
       const version = await db.documentVersion.upsert({

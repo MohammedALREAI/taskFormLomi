@@ -76,9 +76,10 @@ export async function getDocument(
   db: Db,
   documentId: string,
   versionNumber?: number,
+  workspaceId?: string,
 ) {
-  const doc = await db.document.findUnique({
-    where: { id: documentId },
+  const doc = await db.document.findFirst({
+    where: { id: documentId, ...(workspaceId ? { workspaceId } : {}) },
     include: {
       versions: {
         orderBy: { number: "asc" },
@@ -229,10 +230,12 @@ export async function getDocumentPdf(
   db: Db,
   documentId: string,
   versionNumber?: number,
+  workspaceId?: string,
 ) {
   const version = await db.documentVersion.findFirst({
     where: {
       documentId,
+      ...(workspaceId ? { document: { workspaceId } } : {}),
       ...(versionNumber !== undefined ? { number: versionNumber } : {}),
     },
     orderBy: { number: "desc" },
@@ -315,9 +318,9 @@ export async function progressByVersion(
  * queued or extracting, the counts describe the latest extracted version, and
  * the response says which version it is.
  */
-export async function getProgress(db: Db, documentId: string) {
+export async function getProgress(db: Db, documentId: string, workspaceId?: string) {
   const versions = await db.documentVersion.findMany({
-    where: { documentId },
+    where: { documentId, ...(workspaceId ? { document: { workspaceId } } : {}) },
     orderBy: { number: "desc" },
     select: { id: true, number: true, status: true },
   });
@@ -339,8 +342,9 @@ export async function getProgress(db: Db, documentId: string) {
   };
 }
 
-export async function listDocuments(db: Db) {
+export async function listDocuments(db: Db, workspaceId?: string) {
   const docs = await db.document.findMany({
+    ...(workspaceId ? { where: { workspaceId } } : {}),
     orderBy: { createdAt: "asc" },
     include: {
       versions: {

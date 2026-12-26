@@ -32,9 +32,32 @@ model Document {
   id        String       @id
   type      DocumentType
   title     String
+  workspaceId String    @db.Uuid
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdAt DateTime     @default(now())
 
   versions DocumentVersion[]
+}
+
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+  users     User[]
+  documents Document[]
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String
+  role         String    @default("owner")
+  workspaceId  String    @db.Uuid
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  reviews      Review[]
+
+  @@index([workspaceId])
 }
 
 model DocumentVersion {
@@ -93,6 +116,8 @@ model Review {
   seq                 Int            @default(autoincrement())
   valueId             String         @db.Uuid
   value               ExtractedValue @relation(fields: [valueId], references: [id])
+  reviewerId          String?        @db.Uuid
+  reviewer            User?          @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
   action              ReviewAction
   correctedValue      String?
   note                String?

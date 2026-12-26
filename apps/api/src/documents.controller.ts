@@ -24,6 +24,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { uploadDocumentSchema } from "@app/core";
+import { CurrentSession, type SessionClaims } from "./auth.js";
 import {
   addVersion,
   createDocument,
@@ -69,8 +70,8 @@ export class DocumentsController {
     summary:
       "List documents with their current version, status and review progress",
   })
-  list() {
-    return listDocuments(this.prisma.db);
+  list(@CurrentSession() session: SessionClaims) {
+    return listDocuments(this.prisma.db, session.workspaceId);
   }
 
   /** Stores the PDF and returns at once; extraction happens in the worker. */
@@ -96,12 +97,14 @@ export class DocumentsController {
   async upload(
     @Body() body: unknown,
     @UploadedFile() file: UploadedPdf | undefined,
+    @CurrentSession() session: SessionClaims,
   ) {
     const { type, title } = requireBody(uploadDocumentSchema, body);
     const upload = requirePdf(file);
     const created = await createDocument(this.prisma.db, {
       type,
       title: title || upload.fileName.replace(/\.pdf$/i, ""),
+      workspaceId: session.workspaceId,
       ...upload,
     });
     this.queue.requestExtraction(created.versionId);
@@ -129,8 +132,9 @@ export class DocumentsController {
   async uploadVersion(
     @Param("id") id: string,
     @UploadedFile() file: UploadedPdf | undefined,
+    @CurrentSession() session: SessionClaims,
   ) {
-    const created = await addVersion(this.prisma.db, id, requirePdf(file));
+    const created = await addVersion(this.prisma.db, id, requirePdf(file), session.workspaceId);
     this.queue.requestExtraction(created.versionId);
     return { ...created, status: "queued" };
   }
@@ -148,8 +152,8 @@ export class DocumentsController {
       "Each value has `value` (null for a gap), `gap.reason`, the verbatim `evidence`, its review `state` (pending, approved, corrected, carried_over), the `effectiveValue`, and the previous version's value and review as `baseline`.",
   })
   @ApiResponse({ status: 404, description: "No such document or version." })
-  get(@Param("id") id: string, @Query("version") version?: string) {
-    return getDocument(this.prisma.db, id, parseVersion(version));
+  get(@Param("id") id: string, @Query("version") version: string | undefined, @CurrentSession() session: SessionClaims) {
+    return getDocument(this.prisma.db, id, parseVersion(version), session.workspaceId);
   }
 
   @Get(":id/pdf")
@@ -172,10 +176,11 @@ export class DocumentsController {
   @ApiResponse({ status: 404, description: "No such document or version." })
   async pdf(
     @Param("id") id: string,
+    @CurrentSession() session: SessionClaims,
     @Query("version") version?: string,
     @Query("download") download?: string,
   ) {
-    const row = await getDocumentPdf(this.prisma.db, id, parseVersion(version));
+    const row = await getDocumentPdf(this.prisma.db, id, parseVersion(version), session.workspaceId);
     const safeName = row.fileName.replace(/["\\\r\n]/g, "_");
     const mode = download === "1" ? "attachment" : "inline";
     return new StreamableFile(row.pdf, {
@@ -192,8 +197,8 @@ export class DocumentsController {
     description:
       "Counts the current version, or the latest extracted one while the current version is still in progress.",
   })
-  progress(@Param("id") id: string) {
-    return getProgress(this.prisma.db, id);
+  progress(@Param("id") id: string, @CurrentSession() session: SessionClaims) {
+    return getProgress(this.prisma.db, id, session.workspaceId);
   }
 
   /** Requeues the latest version if it failed; otherwise reports its current state. */
@@ -203,8 +208,8 @@ export class DocumentsController {
   @ApiOperation({
     summary: "Retry the latest version if its extraction failed",
   })
-  async retry(@Param("id") id: string) {
-    const result = await retryLatest(this.prisma.db, id);
+  async retry(@Param("id") id: string, @CurrentSession() session: SessionClaims) {
+    const result = await retryLatest(this.prisma.db, id, session.workspaceId);
     if (result.requeued) this.queue.requestExtraction(result.versionId);
     return result;
   }

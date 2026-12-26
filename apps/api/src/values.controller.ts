@@ -5,6 +5,7 @@ import { reviewValue } from "@app/db";
 import { requireBody } from "./http.js";
 import { PrismaService } from "./prisma.service.js";
 import { reviewBodySchema } from "./swagger.js";
+import { CurrentSession, type SessionClaims } from "./auth.js";
 
 @ApiTags("values")
 @Controller("values")
@@ -28,7 +29,7 @@ export class ValuesController {
   @ApiResponse({ status: 400, description: "Invalid body, or a corrected value that is not valid for the field's type." })
   @ApiResponse({ status: 404, description: "No such value." })
   @ApiResponse({ status: 409, description: "The value belongs to a version that is no longer current." })
-  review(@Param("id") id: string, @Body() body: unknown) {
-    return reviewValue(this.prisma.db, id, requireBody(reviewRequestSchema, body));
+  review(@Param("id") id: string, @Body() body: unknown, @CurrentSession() session: SessionClaims) {
+    return reviewValue(this.prisma.db, id, requireBody(reviewRequestSchema, body), session.workspaceId, session.userId);
   }
 }

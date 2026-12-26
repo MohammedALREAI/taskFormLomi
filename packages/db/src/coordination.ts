@@ -19,6 +19,7 @@ import { ConflictError, NotFoundError, ValidationError } from "./errors.js";
 
 export const LEASE_SECONDS = 30;
 export const MAX_ATTEMPTS = 3;
+export const DEFAULT_WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
 
 type Tx = Omit<
   Db,
@@ -28,9 +29,12 @@ type Tx = Omit<
 // Timestamps are stored as UTC "timestamp without time zone" (Prisma's default).
 const NOW = "(now() AT TIME ZONE 'UTC')";
 
-async function lockDocument(tx: Tx, documentId: string) {
-  const rows = await tx.$queryRaw<{ id: string; type: DocumentType }[]>`
-    SELECT id, type::text AS type FROM "Document" WHERE id = ${documentId} FOR UPDATE`;
+async function lockDocument(tx: Tx, documentId: string, workspaceId?: string) {
+  const rows = workspaceId
+    ? await tx.$queryRaw<{ id: string; type: DocumentType }[]>`
+        SELECT id, type::text AS type FROM "Document" WHERE id = ${documentId} AND "workspaceId" = ${workspaceId}::uuid FOR UPDATE`
+    : await tx.$queryRaw<{ id: string; type: DocumentType }[]>`
+        SELECT id, type::text AS type FROM "Document" WHERE id = ${documentId} FOR UPDATE`;
   const doc = rows[0];
   if (!doc) throw new NotFoundError(`Document ${documentId} not found`);
   return doc;
@@ -49,12 +53,12 @@ export interface CreatedVersion {
 
 export async function createDocument(
   db: Db,
-  input: { id?: string; type: DocumentType; title: string } & UploadedFile,
+  input: { id?: string; type: DocumentType; title: string; workspaceId?: string } & UploadedFile,
 ): Promise<CreatedVersion> {
   const documentId = input.id ?? randomUUID();
   const version = await db.$transaction(async (tx) => {
     await tx.document.create({
-      data: { id: documentId, type: input.type, title: input.title },
+      data: { id: documentId, type: input.type, title: input.title, workspaceId: input.workspaceId ?? DEFAULT_WORKSPACE_ID },
     });
     return tx.documentVersion.create({
       data: { documentId, number: 1, fileName: input.fileName, pdf: input.pdf },
@@ -69,9 +73,10 @@ export async function addVersion(
   db: Db,
   documentId: string,
   file: UploadedFile,
+  workspaceId?: string,
 ): Promise<CreatedVersion> {
   return db.$transaction(async (tx) => {
-    await lockDocument(tx, documentId);
+    await lockDocument(tx, documentId, workspaceId);
     const last = await tx.documentVersion.findFirst({
       where: { documentId },
       orderBy: { number: "desc" },
@@ -416,9 +421,10 @@ export async function reconcile(db: Db): Promise<ReconcileResult> {
 export async function retryLatest(
   db: Db,
   documentId: string,
+  workspaceId?: string,
 ): Promise<{ versionId: string; requeued: boolean }> {
   return db.$transaction(async (tx) => {
-    await lockDocument(tx, documentId);
+    await lockDocument(tx, documentId, workspaceId);
     const latest = await tx.documentVersion.findFirst({
       where: { documentId },
       orderBy: { number: "desc" },
@@ -453,7 +459,7 @@ export interface ReviewInput {
  * be reviewed; the check runs under the document lock that commits also take,
  * so a review can never land on a version that carry-over has already read.
  */
-export async function reviewValue(db: Db, valueId: string, input: ReviewInput) {
+export async function reviewValue(db: Db, valueId: string, input: ReviewInput, workspaceId?: string, reviewerId?: string) {
   const note = input.note?.trim() || null;
   return db.$transaction(async (tx) => {
     const value = await tx.extractedValue.findUnique({
@@ -461,11 +467,14 @@ export async function reviewValue(db: Db, valueId: string, input: ReviewInput) {
       select: {
         field: true,
         versionId: true,
-        version: { select: { documentId: true, number: true } },
+        version: { select: { documentId: true, number: true, document: { select: { workspaceId: true } } } },
       },
     });
     if (!value) throw new NotFoundError(`Value ${valueId} not found`);
-    const doc = await lockDocument(tx, value.version.documentId);
+    if (workspaceId && value.version.document.workspaceId !== workspaceId) {
+      throw new NotFoundError(`Value ${valueId} not found`);
+    }
+    const doc = await lockDocument(tx, value.version.documentId, workspaceId);
 
     const latestExtracted = await tx.documentVersion.findFirst({
       where: { documentId: doc.id, status: "extracted" },
@@ -491,7 +500,7 @@ export async function reviewValue(db: Db, valueId: string, input: ReviewInput) {
     }
 
     return tx.review.create({
-      data: { valueId, action: input.action, correctedValue, note },
+      data: { valueId, action: input.action, correctedValue, note, reviewerId },
     });
   });
 }

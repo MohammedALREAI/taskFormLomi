@@ -54,7 +54,7 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const api = {
-  login: (password: string) => request<{ authenticated: true; expiresAt: string }>("/auth/login", json({ password })),
+  login: (email: string, password: string) => request<{ authenticated: true; email: string; expiresAt: string }>("/auth/login", json({ email, password })),
   logout: () => request<{ authenticated: false }>("/auth/logout", json({})),
   listDocuments: () => request<DocumentSummary[]>("/documents"),
   getDocument: (id: string, version?: number) =>

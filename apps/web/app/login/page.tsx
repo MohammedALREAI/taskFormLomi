@@ -7,6 +7,7 @@ import { ApiError, api } from "../_components/api";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +17,7 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await api.login(password);
+      await api.login(email, password);
       router.replace("/");
     } catch (err) {
       setError(err instanceof ApiError && err.status === 401 ? "That password did not match." : err instanceof Error ? err.message : "Could not sign in.");
@@ -33,6 +34,17 @@ export default function LoginPage() {
         <h1 id="login-heading">Sign in to document review</h1>
         <p className="muted">Enter your team password to access documents and reviews.</p>
         <form className="login-form" onSubmit={submit}>
+          <label className="field" htmlFor="team-email">Work email</label>
+          <input
+            id="team-email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            autoFocus
+          />
           <label className="field" htmlFor="team-password">Team password</label>
           <input
             id="team-password"
@@ -42,10 +54,9 @@ export default function LoginPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
-            autoFocus
           />
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="primary" type="submit" disabled={busy || password.length === 0}>
+          <button className="primary" type="submit" disabled={busy || email.length === 0 || password.length === 0}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
