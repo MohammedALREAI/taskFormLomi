@@ -116,6 +116,15 @@ export function AppShell({
                 <Icon name="documents" size={18} />
                 <span className="sidebar-label">Documents</span>
               </Link>
+              <Link
+                href="/workspaces"
+                className="sidebar-link"
+                title="Workspaces"
+                onClick={() => setMobileOpen(false)}
+              >
+                <Icon name="building" size={18} />
+                <span className="sidebar-label">Workspaces</span>
+              </Link>
             </nav>
           </div>
 

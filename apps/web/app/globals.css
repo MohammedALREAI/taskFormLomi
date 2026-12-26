@@ -770,9 +770,60 @@ input[type="file"]::file-selector-button:hover {
   margin-top: 4px;
 }
 
+.workspace-setup {
+  width: min(100%, 860px);
+  display: grid;
+  gap: 22px;
+  padding: 24px;
+}
+
+.workspace-setup-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.workspace-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.workspace-form .field {
+  display: grid;
+  gap: 7px;
+}
+
+.workspace-form input {
+  width: 100%;
+}
+
+.workspace-hint,
+.workspace-form > .error {
+  grid-column: 1 / -1;
+}
+
+.workspace-form button {
+  justify-self: start;
+}
+
+.workspace-created {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+}
+
 @media (max-width: 480px) {
   .login-panel {
     padding: 25px 20px;
+  }
+  .workspace-setup {
+    padding: 18px;
+  }
+  .workspace-form {
+    grid-template-columns: 1fr;
+  }
+  .workspace-form button {
+    width: 100%;
   }
 }
 

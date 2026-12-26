@@ -56,6 +56,8 @@ const json = (body: unknown): RequestInit => ({
 export const api = {
   login: (email: string, password: string) => request<{ authenticated: true; email: string; expiresAt: string }>("/auth/login", json({ email, password })),
   logout: () => request<{ authenticated: false }>("/auth/logout", json({})),
+  createWorkspace: (input: { name: string; email: string; password: string }) =>
+    request<{ workspaceId: string; name: string; ownerEmail: string }>("/auth/workspaces", json(input)),
   listDocuments: () => request<DocumentSummary[]>("/documents"),
   getDocument: (id: string, version?: number) =>
     request<DocumentDetail>(
