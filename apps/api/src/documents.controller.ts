@@ -9,6 +9,7 @@ import {
   Query,
   StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
@@ -37,6 +38,7 @@ import {
   parseVersion,
   requireBody,
   requirePdf,
+  UploadRateGuard,
   type UploadedPdf,
 } from "./http.js";
 import { PrismaService } from "./prisma.service.js";
@@ -47,7 +49,7 @@ import {
 } from "./swagger.js";
 
 const pdfUpload = FileInterceptor("file", {
-  limits: { fileSize: MAX_PDF_BYTES, files: 1 },
+  limits: { fileSize: MAX_PDF_BYTES, files: 1, fields: 5, parts: 7 },
 });
 const documentId = ApiParam({
   name: "id",
@@ -74,6 +76,7 @@ export class DocumentsController {
   /** Stores the PDF and returns at once; extraction happens in the worker. */
   @Post()
   @HttpCode(202)
+  @UseGuards(UploadRateGuard)
   @UseInterceptors(pdfUpload)
   @ApiOperation({
     summary: "Upload a PDF as a new document",
@@ -108,6 +111,7 @@ export class DocumentsController {
   /** A new version waits in the queue until earlier versions of the document finish. */
   @Post(":id/versions")
   @HttpCode(202)
+  @UseGuards(UploadRateGuard)
   @UseInterceptors(pdfUpload)
   @documentId
   @ApiOperation({

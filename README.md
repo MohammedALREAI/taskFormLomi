@@ -13,6 +13,8 @@ docker compose up
 
 The review UI asks for the shared team password configured by `APP_PASSWORD` in `.env`. The local Compose fallback is `local-dev-change-this-password`; set a unique password (12+ characters) and a random `AUTH_SECRET` (32+ bytes) before deploying. Production startup fails if either setting is missing or too short. Sessions use an HttpOnly, SameSite=Strict cookie and expire after 12 hours. Sign-in is limited to 5 failed attempts per IP in 15 minutes. This is one shared workspace login; it does not separate documents by individual user or customer.
 
+Uploads are limited to 10 MB, one file per request, and 12 requests per IP every 15 minutes. The API checks the PDF signature immediately; the worker parses the full file asynchronously so upload responses stay quick. The in-memory upload limit is per API process, so a multi-replica deployment should move this counter to Redis.
+
 | What | Where |
 |---|---|
 | Review UI | http://localhost:3000 |
